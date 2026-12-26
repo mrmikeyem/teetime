@@ -221,6 +221,9 @@ every event in subscribers' calendars. Leave them.
   `prisma migrate diff --from-url $DATABASE_URL --to-schema-datamodel
   prisma/schema.prisma --script` into `prisma/migrations/<ts>_name/`, then
   `prisma migrate deploy` (no shadow DB on the droplet).
+- `package.json` `overrides` for `effect` and `deepmerge-ts` patch audit
+  findings in Prisma 6's CLI (`@prisma/config`). Drop both when moving to a
+  newer Prisma major.
 - Git: no global identity on the droplet — commit with
   `git -c user.name="..." -c user.email="..."`.
 - One-off prod scripts are `_*.mjs` in the repo root (gitignored pattern:

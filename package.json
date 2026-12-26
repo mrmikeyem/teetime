@@ -49,6 +49,8 @@
     "typescript": "^5"
   },
   "overrides": {
-    "nodemailer": "$nodemailer"
+    "nodemailer": "$nodemailer",
+    "effect": "^3.22.1",
+    "deepmerge-ts": "8.0.2"
   }
 }
