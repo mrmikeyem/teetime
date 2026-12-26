@@ -20,6 +20,7 @@ import {
   parseForwardingConfirmation,
 } from "@/lib/inbound-email";
 import { mintToken, buildActionUrl } from "@/lib/email-actions";
+import { logInboundEvidence, type InboundTrace } from "@/lib/inbound-evidence";
 
 const APP_URL = process.env.AUTH_URL ?? "https://tee3golf.com";
 
@@ -67,6 +68,18 @@ async function canonicalizeCourse(extracted: string): Promise<string> {
 }
 
 export async function POST(req: Request) {
+  // `trace` only feeds the evidence log; it never affects handling.
+  const trace: InboundTrace = {};
+  let res: Response | null = null;
+  try {
+    res = await handleInbound(req, trace);
+    return res;
+  } finally {
+    await logInboundEvidence(trace, res);
+  }
+}
+
+async function handleInbound(req: Request, trace: InboundTrace) {
   const rawBody = await req.text();
 
   const verified = verifyResendWebhook(rawBody, {
@@ -91,6 +104,8 @@ export async function POST(req: Request) {
 
   const emailId = event.data.email_id;
   const fromAddr = (event.data.from ?? "").trim();
+  trace.emailId = emailId;
+  trace.fromAddr = fromAddr;
 
   if (processedEmailIds.has(emailId)) {
     return NextResponse.json({ ignored: "already processed" });
@@ -118,10 +133,12 @@ export async function POST(req: Request) {
   // From: is Google, not a member.
   if (fromAddr.toLowerCase().includes("forwarding-noreply@google.com")) {
     const fetched = await fetchReceivedEmail(emailId);
+    trace.evidence = fetched.evidence;
     const confirmation = parseForwardingConfirmation(fetched);
     if (confirmation) {
       processedEmailIds.add(emailId);
       const requester = await findMember(confirmation.requestedBy);
+      trace.memberVia = requester?.email ? "setup-request" : null;
       if (requester?.email) {
         // Relay to the member's address ON FILE, never an address from the
         // email body — the parsed address is only used to find the member.
@@ -160,6 +177,7 @@ export async function POST(req: Request) {
   // Fast path: the original sender is a member (manual forward). Avoids the
   // Resend fetch for the common case and keeps existing behavior unchanged.
   let sender = await findMember(fromAddr);
+  trace.memberVia = sender?.email ? "from" : null;
 
   // Fetched lazily; if the fast path misses we need the headers to find the
   // forwarding member, and we reuse this same fetch for extraction below.
@@ -167,15 +185,19 @@ export async function POST(req: Request) {
 
   if (!sender?.email) {
     email = await fetchReceivedEmail(emailId);
+    trace.evidence = email.evidence;
     for (const addr of email.forwardedFor) {
       sender = await findMember(addr);
       if (sender?.email) break;
     }
+    if (sender?.email) trace.memberVia = "forwarding-header";
   }
+  trace.memberEmail = sender?.email;
 
   if (!sender?.email) {
+    // JSON.stringify: a From containing a newline must not forge a log line.
     console.log(
-      `[inbound-email] dropped mail: no member found (from=${fromAddr || "?"}, forwardedFor=${
+      `[inbound-email] dropped mail: no member found (from=${JSON.stringify(fromAddr.slice(0, 200))}, forwardedFor=${
         email ? email.forwardedFor.join(",") || "none" : "n/a"
       })`
     );
@@ -194,6 +216,7 @@ export async function POST(req: Request) {
     // Reuse the fetch from sender resolution when the auto-forward path ran;
     // otherwise (manual forward, matched on From) fetch it now.
     email = email ?? (await fetchReceivedEmail(emailId));
+    trace.evidence = email.evidence;
     const extraction = await extractTeeTime(email);
 
     if (!extraction) {
