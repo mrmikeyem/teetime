@@ -1,7 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import type { WheelPlayer, WheelSettings } from "@/lib/sim-wheel";
 

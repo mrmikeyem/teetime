@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { EditForm } from "./edit-form";
 

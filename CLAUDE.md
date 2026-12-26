@@ -39,6 +39,10 @@ ADMIN-only and invite-based: `POST /api/auth/register` (email only) creates a
 provisional user + mails a 7-day token; `POST /api/auth/complete-invite`
 finalizes name/username/password. `lib/admin.ts` has `requireAdmin()` /
 `isAdmin()`. Roles live in the JWT, so role changes apply at next login.
+Pages and API routes import `auth` from `lib/session.ts`, NOT `lib/auth.ts`:
+it checks the JWT against the DB (user still exists, `User.sessionVersion`
+matches), so a password reset or deletion ends old sessions. Middleware only
+sees the raw JWT. Anything that changes a password must bump `sessionVersion`.
 `User.email` is nullable — always null-guard it (a missed guard once broke
 the build).
 
