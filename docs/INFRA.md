@@ -122,6 +122,12 @@ the pre-cutover Resend DNS records backup. App secrets in
   (svix signing secret). Forwarded ForeUp confirmations become tee times —
   see ARCHITECTURE.md "Forwarded confirmation" flow.
 
+- **Inbound sender evidence**: every inbound email logs one `[inbound-auth]`
+  JSON line (`lib/inbound-evidence.ts`): Resend's SPF/DKIM/DMARC verdicts,
+  domains, forward style and outcome. Logging only, to design a sender check
+  from real bookings. `auth` is trustworthy; `claimed` is sender-written.
+  Read with `journalctl -u teetimes | grep inbound-auth`.
+
 ## Real-time (SSE)
 
 - `lib/events.ts`: in-process pub/sub (fine because there is exactly one

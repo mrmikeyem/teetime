@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { APP_TZ } from "@/lib/time";
+import { collectSenderEvidence, type SenderEvidence } from "@/lib/inbound-evidence";
 
 /**
  * Inbound email support: members forward a ForeUp booking confirmation to
@@ -64,6 +65,8 @@ export type ReceivedEmail = {
   // auto-forwarded it. Populated from the Gmail forwarding headers (see
   // forwardingMailboxes). Empty for a message sent straight to tee@.
   forwardedFor: string[];
+  // For the evidence log only; must not influence processing.
+  evidence: SenderEvidence;
 };
 
 const OUR_INBOUND_ADDRESS = "tee@tee3golf.com";
@@ -159,6 +162,7 @@ export async function fetchReceivedEmail(emailId: string): Promise<ReceivedEmail
     text: data.text ?? null,
     html: data.html ?? null,
     forwardedFor: forwardingMailboxes(data.headers ?? {}),
+    evidence: collectSenderEvidence(data),
   };
 }
 
