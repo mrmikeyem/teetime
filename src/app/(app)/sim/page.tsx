@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/session";
 import { getSimHub, getSimViewer } from "@/lib/sim";
 import { AutoRefresh } from "../tee-times/auto-refresh";
 import { simFontVariables } from "./fonts";

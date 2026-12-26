@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 
 /**

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { auth, signOut } from "@/lib/auth";
+import { signOut } from "@/lib/auth";
+import { auth } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { Logo } from "@/app/components/logo";
 import { isoDateInAppTz, startOfTodayInAppTz } from "@/lib/time";

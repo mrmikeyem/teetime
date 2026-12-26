@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdmin, isProtectedUserId } from "@/lib/admin";
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 
 export async function DELETE(

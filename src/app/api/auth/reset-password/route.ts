@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { MIN_PASSWORD_LENGTH } from "@/lib/password";
 
 export async function POST(req: Request) {
   const { token, password } = await req.json();
@@ -9,9 +10,9 @@ export async function POST(req: Request) {
   if (typeof token !== "string" || !token) {
     return NextResponse.json({ error: "Invalid token" }, { status: 400 });
   }
-  if (typeof password !== "string" || password.length < 6) {
+  if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
     return NextResponse.json(
-      { error: "Password must be at least 6 characters" },
+      { error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` },
       { status: 400 }
     );
   }
@@ -33,7 +34,8 @@ export async function POST(req: Request) {
   await prisma.$transaction([
     prisma.user.update({
       where: { id: record.userId },
-      data: { passwordHash },
+      // Bumping sessionVersion signs out every existing session.
+      data: { passwordHash, sessionVersion: { increment: 1 } },
     }),
     prisma.passwordResetToken.update({
       where: { id: record.id },
