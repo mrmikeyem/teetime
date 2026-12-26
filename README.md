@@ -11,7 +11,7 @@ npm run dev        # http://localhost:3001
 ```
 
 Production is the checkout at `/opt/teetimes` on the droplet ("valhalla"),
-deployed with `./deploy.sh`. There is no staging.
+deployed automatically on every push to `main`. There is no staging.
 
 ## Docs — read in this order
 

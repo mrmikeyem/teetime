@@ -73,7 +73,8 @@ react-hook-form · Tailwind · `@anthropic-ai/sdk` (weather blurbs).
 
 | Module | Exports / role |
 |---|---|
-| `auth.ts` | next-auth config; JWT carries `id`+`role`; session callback copies them onto `session.user` |
+| `auth.ts` | next-auth config; JWT carries `id`+`role`; session callback copies them onto `session.user`. Also carries `sessionVersion` |
+| `session.ts` | `auth()` for pages + API routes: the JWT session checked against the DB (user exists, `sessionVersion` matches). A password reset bumps the version, ending old sessions |
 | `admin.ts` | `requireAdmin()` (redirects), `isAdmin()`, `isProtectedUserId()` |
 | `prisma.ts` | client singleton (globalThis guard for dev HMR) |
 | `events.ts` | `broadcastChange(teeTimeId?)`, `subscribeToChanges()` — in-process pub/sub backing SSE |

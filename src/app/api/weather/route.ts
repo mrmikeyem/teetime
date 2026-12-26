@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/session";
 import { geocodeCourse, getWeatherForTeeTime } from "@/lib/weather";
 
 export async function GET(req: Request) {

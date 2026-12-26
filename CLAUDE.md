@@ -19,15 +19,18 @@ npm run lint         # eslint
 npm run db:migrate   # prisma migrate dev (creates + applies a migration)
 ./deploy.sh          # prod deploy: pull → ci → migrate deploy → build → restart
                      # (auto-runs via GitHub Actions on every push to main —
-                     #  merging to main IS deploying; script is the manual fallback)
+                     #  merging to main IS deploying; script is the manual fallback.
+                     #  Both run /usr/local/bin/deploy-app as user `deploy`)
 ```
 
 There is no test framework configured. Verification is manual — see
 "Testing tricks" in `docs/INFRA.md` for minting a session cookie to curl
 authed routes as a real user.
 
-Prod runs as systemd unit `teetimes.service` bound to `127.0.0.1:3001`
-behind nginx behind Cloudflare. **Never deploy with
+Prod runs as systemd unit `teetimes.service` (user `teetimes-app`) bound to
+`127.0.0.1:3001` behind nginx behind Cloudflare. `/opt/teetimes` belongs to
+user `deploy`: never run git or npm there as root. At runtime the app can only
+write to `.next/cache`. **Never deploy with
 `npm run build | grep ... && systemctl restart`** — a pipe hides the build's
 exit code and a failed build will 502 prod (it happened; see INFRA.md).
 
@@ -39,6 +42,10 @@ ADMIN-only and invite-based: `POST /api/auth/register` (email only) creates a
 provisional user + mails a 7-day token; `POST /api/auth/complete-invite`
 finalizes name/username/password. `lib/admin.ts` has `requireAdmin()` /
 `isAdmin()`. Roles live in the JWT, so role changes apply at next login.
+Pages and API routes import `auth` from `lib/session.ts`, NOT `lib/auth.ts`:
+it checks the JWT against the DB (user still exists, `User.sessionVersion`
+matches), so a password reset or deletion ends old sessions. Middleware only
+sees the raw JWT. Anything that changes a password must bump `sessionVersion`.
 `User.email` is nullable — always null-guard it (a missed guard once broke
 the build).
 

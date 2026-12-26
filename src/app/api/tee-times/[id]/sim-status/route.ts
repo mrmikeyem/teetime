@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/session";
 import { confirmSimNight, cancelSimNight } from "@/lib/sim-nights";
 
 /** Host-only: turn a hosted sim night on or off ({ on: boolean }). */

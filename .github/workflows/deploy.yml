@@ -13,20 +13,20 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Run deploy.sh on the droplet
+      - name: Deploy on the droplet
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         # The key is pinned to a forced command in authorized_keys — the
-        # droplet runs /opt/teetimes/deploy.sh no matter what is requested
-        # here, and the key can do nothing else.
+        # droplet runs `deploy-app teetimes` as the unprivileged deploy user
+        # no matter what is requested here, and the key can do nothing else.
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
-            root@24.199.102.162 deploy
+            deploy@24.199.102.162 deploy
 
       - name: Health check
         run: |

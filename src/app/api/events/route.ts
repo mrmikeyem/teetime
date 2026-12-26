@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth";
+import { auth, isSessionCurrent } from "@/lib/session";
 import { subscribeToChanges } from "@/lib/events";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,13 @@ export async function GET(req: Request) {
       const unsubscribe = subscribeToChanges((event) => {
         send(`data: ${JSON.stringify(event)}\n\n`);
       });
-      const heartbeat = setInterval(() => send(`: ping\n\n`), HEARTBEAT_MS);
+      const heartbeat = setInterval(async () => {
+        send(`: ping\n\n`);
+        // A stream can stay open for hours: end it if the session was revoked.
+        // On a DB hiccup keep it open and check again at the next ping.
+        const current = await isSessionCurrent(session).catch(() => true);
+        if (!current) close();
+      }, HEARTBEAT_MS);
 
       function close() {
         if (closed) return;

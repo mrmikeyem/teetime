@@ -23,9 +23,9 @@
     "canvas-confetti": "1.9.4",
     "lucide-react": "^0.577.0",
     "motion": "12.43.0",
-    "next": "16.2.1",
-    "next-auth": "^5.0.0-beta.30",
-    "nodemailer": "^7.0.13",
+    "next": "16.5.3",
+    "next-auth": "5.0.0-beta.32",
+    "nodemailer": "10.6.7",
     "prisma": "^6.19.2",
     "react": "19.2.4",
     "react-dom": "19.2.4",
@@ -43,9 +43,12 @@
     "@types/react-dom": "^19",
     "dotenv": "^17.3.1",
     "eslint": "^9",
-    "eslint-config-next": "16.2.1",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
     "tsx": "^4.21.0",
     "typescript": "^5"
+  },
+  "overrides": {
+    "nodemailer": "$nodemailer"
   }
 }

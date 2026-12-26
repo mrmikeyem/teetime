@@ -11,6 +11,7 @@ declare module "next-auth" {
       email: string;
       name: string;
       role: UserRole;
+      sessionVersion: number;
     };
   }
 }
@@ -19,9 +20,14 @@ declare module "@auth/core/jwt" {
   interface JWT {
     id: string;
     role: UserRole;
+    /** Missing on tokens issued before this field existed; treat as 0. */
+    sessionVersion?: number;
   }
 }
 
+// This `auth` only proves the JWT is genuine; it can't see that the user was
+// deleted or reset their password. Only middleware should use it directly.
+// Pages and API routes import `auth` from "@/lib/session" instead.
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
     Credentials({
@@ -57,6 +63,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           email: user.email ?? "",
           name: user.name,
           role: user.role,
+          sessionVersion: user.sessionVersion,
         };
       },
     }),
@@ -70,6 +77,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       if (user) {
         token.id = user.id as string;
         token.role = (user as { role: UserRole }).role;
+        token.sessionVersion = (user as { sessionVersion: number }).sessionVersion;
       }
       return token;
     },
@@ -83,6 +91,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         // endpoints/pages re-check role from DB via requireAdmin/isAdmin
         // in src/lib/admin.ts. See [[feedback-jwt-role-drift]].
         session.user.role = token.role ?? "BASIC";
+        session.user.sessionVersion = token.sessionVersion ?? 0;
       }
       return session;
     },

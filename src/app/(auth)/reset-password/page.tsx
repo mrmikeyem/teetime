@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/app/components/logo";
+import { MIN_PASSWORD_LENGTH } from "@/lib/password";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -79,10 +80,13 @@ function ResetPasswordForm() {
           name="password"
           type="password"
           required
-          minLength={6}
+          minLength={MIN_PASSWORD_LENGTH}
           autoComplete="new-password"
           className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-700 px-3 py-2.5 text-sm focus:border-emerald-700 focus:ring-emerald-700 focus:outline-none"
         />
+        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          At least {MIN_PASSWORD_LENGTH} characters
+        </p>
       </div>
 
       <div>
@@ -94,7 +98,7 @@ function ResetPasswordForm() {
           name="confirm"
           type="password"
           required
-          minLength={6}
+          minLength={MIN_PASSWORD_LENGTH}
           autoComplete="new-password"
           className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-700 px-3 py-2.5 text-sm focus:border-emerald-700 focus:ring-emerald-700 focus:outline-none"
         />

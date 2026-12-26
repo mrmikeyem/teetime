@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/session";
 import { Logo } from "@/app/components/logo";
 import { getResolvedFeed } from "@/lib/notification-feed";
 import { AutoRefresh } from "../tee-times/auto-refresh";

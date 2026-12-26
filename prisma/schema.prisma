@@ -72,6 +72,7 @@ model User {
   email              String?   @unique
   phone              String?   @unique
   passwordHash       String    @map("password_hash")
+  sessionVersion     Int       @default(0) @map("session_version")
   name               String
   role               UserRole  @default(BASIC)
   lastLoginAt        DateTime? @map("last_login_at")
