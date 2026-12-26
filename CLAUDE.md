@@ -19,15 +19,18 @@ npm run lint         # eslint
 npm run db:migrate   # prisma migrate dev (creates + applies a migration)
 ./deploy.sh          # prod deploy: pull → ci → migrate deploy → build → restart
                      # (auto-runs via GitHub Actions on every push to main —
-                     #  merging to main IS deploying; script is the manual fallback)
+                     #  merging to main IS deploying; script is the manual fallback.
+                     #  Both run /usr/local/bin/deploy-app as user `deploy`)
 ```
 
 There is no test framework configured. Verification is manual — see
 "Testing tricks" in `docs/INFRA.md` for minting a session cookie to curl
 authed routes as a real user.
 
-Prod runs as systemd unit `teetimes.service` bound to `127.0.0.1:3001`
-behind nginx behind Cloudflare. **Never deploy with
+Prod runs as systemd unit `teetimes.service` (user `teetimes-app`) bound to
+`127.0.0.1:3001` behind nginx behind Cloudflare. `/opt/teetimes` belongs to
+user `deploy`: never run git or npm there as root. At runtime the app can only
+write to `.next/cache`. **Never deploy with
 `npm run build | grep ... && systemctl restart`** — a pipe hides the build's
 exit code and a failed build will 502 prod (it happened; see INFRA.md).
 

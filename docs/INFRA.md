@@ -22,7 +22,7 @@ user → Cloudflare (orange cloud) → ufw (CF ranges only) → nginx → next (
 
 | Unit | What | Notes |
 |---|---|---|
-| `teetimes.service` | the app, `next start -p 3001 -H 127.0.0.1` | Restart=always; **localhost-only bind is deliberate** |
+| `teetimes.service` | the app, `next start -p 3001 -H 127.0.0.1` | runs as `teetimes-app`; Restart=always; **localhost-only bind is deliberate** |
 | `teetimes-cron.timer` | POSTs `/api/cron/reminders` every 5 min | hits 127.0.0.1 directly with `x-cron-secret` from .env |
 | `shiver-track.service` | the other app on :3000 | don't touch from this repo |
 | `nginx`, `docker`, `fail2ban` | enabled | postgres container is `restart=unless-stopped` |
@@ -33,29 +33,37 @@ Everything above survives reboot with zero manual steps. Logs:
 ## Deploying
 
 **Auto-deploy (normal path):** every push to `main` triggers
-`.github/workflows/deploy.yml`, which SSHes to the droplet and runs
-`./deploy.sh`, then health-checks `https://tee3golf.com/login`. Watch the
-run in GitHub Actions; a red ✗ means prod may be stale (or, if the deploy
-step itself failed mid-restart, unhealthy — check the run log). The CI key
-is `teetimes-ci-deploy` in `/root/.ssh/authorized_keys`, pinned with
-`restrict,command="/opt/teetimes/deploy.sh"` so it cannot open a shell or
-run anything else. Secrets live in the repo's Actions secrets
+`.github/workflows/deploy.yml`, which SSHes to the droplet as `deploy` and
+runs `/usr/local/bin/deploy-app teetimes`, then health-checks
+`https://tee3golf.com/login`. Watch the run in GitHub Actions; a red ✗ means
+prod may be stale (or, if the deploy step itself failed mid-restart,
+unhealthy — check the run log). The CI key is `teetimes-ci-deploy` in
+`/home/deploy/.ssh/authorized_keys`, pinned with
+`restrict,command="/usr/local/bin/deploy-app teetimes"` so it cannot open a
+shell or run anything else. Secrets live in the repo's Actions secrets
 (`DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`). Consequence: **merging to main
 IS deploying** — don't merge what you don't want live.
 
-**Manual fallback** (CI down, or rerunning after a fix):
+**Manual fallback** (CI down, or rerunning after a fix), as root or `deploy`:
 
 ```sh
-cd /opt/teetimes && ./deploy.sh
+/opt/teetimes/deploy.sh      # hands over to deploy-app as user deploy
 ```
 
-deploy.sh is `set -euo pipefail`: pull → npm ci → prisma migrate deploy →
-build → restart. **Do not freelance a deploy as
+`deploy-app` is `set -euo pipefail`: pull → npm ci → prisma migrate deploy →
+build → restart. It is root-owned and lives outside the repo on purpose, so a
+repo change can't alter what the CI key runs first. A second deploy started
+while one is running exits with an error. **Do not freelance a deploy as
 `npm run build 2>&1 | grep ... && systemctl restart`** — the pipe makes
 grep's exit code gate the `&&`, a failed build slips through, and the
 restart launches onto a half-written `.next`. That exact mistake 502'd
 prod for ~4 minutes on 2026-06-05. Build must exit 0 before restart, and
-deploy.sh already guarantees that.
+deploy-app already guarantees that.
+
+**Users (since 2026-12-26):** `/opt/teetimes` is owned by `deploy`, which
+builds; the service runs as `teetimes-app`, which can only write to
+`.next/cache`. Don't run git or npm in the checkout as root: it leaves
+root-owned files that break the next deploy. Use `runuser -l deploy`.
 
 Git on the droplet: no global identity; commit with
 `git -c user.name="..." -c user.email="..."`. Deploy key history: was
