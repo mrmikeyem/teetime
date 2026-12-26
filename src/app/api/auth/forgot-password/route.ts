@@ -4,6 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { sendMail } from "@/lib/mailer";
 import { passwordResetEmail } from "@/lib/email-templates";
 
+// Never derive this from the request (Origin/Host): the link carries a live
+// reset token, so a forged header would mail the user a link to another site.
+const APP_URL = process.env.AUTH_URL ?? "https://tee3golf.com";
 const TOKEN_TTL_MS = 60 * 60 * 1000;
 
 export async function POST(req: Request) {
@@ -24,8 +27,7 @@ export async function POST(req: Request) {
       data: { userId: user.id, tokenHash, expiresAt },
     });
 
-    const origin = req.headers.get("origin") ?? process.env.AUTH_URL ?? "";
-    const resetUrl = `${origin}/reset-password?token=${rawToken}`;
+    const resetUrl = `${APP_URL}/reset-password?token=${rawToken}`;
 
     const { subject, text, html } = passwordResetEmail({
       name: user.name,
