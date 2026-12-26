@@ -1,7 +1,7 @@
 # Contributing
 
 How Brett works on this repo. Solo dev, AI does most of the coding,
-prod is one `./deploy.sh` away — so the rules below exist to keep dumb
+prod is one merge away — so the rules below exist to keep dumb
 mistakes off `tee3golf.com`.
 
 Pairs with:
@@ -19,8 +19,9 @@ Pairs with:
   by pushing directly to `main`.
 - A PR is a chance to read the diff one more time before it becomes
   prod. That's the whole point. Even solo, the diff catches things.
-- Deploy happens **after** merge to `main`, by SSH-ing to the droplet
-  and running `./deploy.sh`. Never deploy from an unmerged branch.
+- Merging to `main` **deploys automatically** (GitHub Actions).
+  `./deploy.sh` on the droplet is the manual fallback. Never deploy from
+  an unmerged branch.
 
 ## A feature, start to finish (the hand-held walkthrough)
 
@@ -130,13 +131,14 @@ git branch -d feature/short-name      # cleanup the local branch
 
 ### 9. Deploy
 
-SSH to the droplet (see `docs/INFRA.md`) and run:
+Merging already started it: watch the run in GitHub Actions. If CI is
+down, SSH to the droplet (see `docs/INFRA.md`) and run:
 
 ```sh
-./deploy.sh
+/opt/teetimes/deploy.sh
 ```
 
-That script does: pull → `npm ci` → `prisma migrate deploy` → build →
+Either way, as user `deploy`, it does: pull → `npm ci` → `prisma migrate deploy` → build →
 `systemctl restart teetimes.service`. **Never** rewrite this as a
 piped one-liner — a pipe hides `npm run build`'s exit code and a failed
 build will 502 prod. (Documented incident.)
@@ -146,9 +148,9 @@ watch for a 502.
 
 ## Pre-deploy checklist
 
-Before running `./deploy.sh`, mentally walk this list:
+Before merging (which deploys), mentally walk this list:
 
-- [ ] PR merged to `main`, branch deleted, local `main` pulled.
+- [ ] Branch is up to date with `main`.
 - [ ] `npm run build` exits 0 locally.
 - [ ] `npm run lint` is clean.
 - [ ] If the change adds/removes mutations: every one writes to DB,
@@ -188,7 +190,7 @@ vs. what you do:
 |---|---|
 | Read the codebase, propose changes, write code. | Approve/reject edits, sanity-check the result. |
 | Flag mutation choke points and TS shortcuts. | Decide when a "good enough" simplification is acceptable. |
-| Run `npm run build` / `lint` and report failures. | Pull the SSH trigger on `./deploy.sh`. |
+| Run `npm run build` / `lint` and report failures. | Merge the PR, which deploys it. |
 | Read the diff on the PR with you. | Be the human eye that the diff matters to. |
 | Suggest `/ultrareview` for non-trivial PRs. | Run it (it's user-invoked + billed). |
 | Never deploy or push to `main` directly. | Same — even though you can. |
